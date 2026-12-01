@@ -1737,7 +1737,7 @@ document.addEventListener('click',function(e){var el=e.target.closest&&e.target.
 <script>
 /* ===== ボーナスタイム =====
    ・ステージを★2以上（まちがい1回まで）でクリアすると、ボーナスのたまが1つたまる
-   ・3つたまると、30秒のミニゲーム「スターキャッチ」であそべる
+   ・3つたまると、30秒のミニゲームであそべる（4しゅるい・前回とちがうものが出る）
    ・1日3回まで（勉強の時間をうばわないように）
    ・あつめたスターの合計で、しょうごう（バッジ）がもらえる
    ・保存名は sansu_bonus_v1（きょうだい切りかえで子どもごとに分かれる） */
@@ -1745,7 +1745,7 @@ document.addEventListener('click',function(e){var el=e.target.closest&&e.target.
  var KEY=(window.BONUS_KEY||'sansu_bonus_v1'),NEED=3,DAILY=3,SEC=30;
  var TITLES=[[0,''],[30,'スターみならい'],[100,'スターハンター'],[250,'スターマスター'],[500,'にじいろスター']];
  function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
- function load(){var s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}s=s||{cnt:0,day:'',played:0,stars:0,best:0,rare:0};if(s.day!==today()){s.day=today();s.played=0}return s}
+ function load(){var s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}s=s||{cnt:0,day:'',played:0,stars:0,best:{},rare:0,last:''};if(s.day!==today()){s.day=today();s.played=0}return s}
  function store(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
  function title(n){var t='';TITLES.forEach(function(x){if(n>=x[0])t=x[1]});return t}
  function nextTitle(n){for(var i=0;i<TITLES.length;i++)if(n<TITLES[i][0])return TITLES[i];return null}
@@ -1773,49 +1773,118 @@ document.addEventListener('click',function(e){var el=e.target.closest&&e.target.
   var b=document.getElementById('bnGo');if(b)b.onclick=play;
  }
 
- /* ミニゲーム「スターキャッチ」 */
+ /* ミニゲーム：毎回ちがうゲームが出る（前回と同じものは出さない） */
+ document.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';d.innerHTML=RARE;document.body.appendChild(d)});
+ var GAMES=[
+  {id:'star',name:'スターキャッチ',how:'おちてくる ⭐ を タップして あつめよう<br>にじいろの ⭐ は 5てん！',run:gStar},
+  {id:'mole',name:'モンスターたたき',how:'あなから でてくる モンスターを タップ！<br>キラキラ モンスターは 5てん！',run:gMole},
+  {id:'balloon',name:'ふうせんわり',how:'のぼっていく ふうせんを タップして わろう<br>きんいろは 5てん！',run:gBalloon},
+  {id:'order',name:'じゅんばんタッチ',how:'1→2→3… の じゅんに タップ！<br>ぜんぶ おせたら 5てん',run:gOrder}
+ ];
  function play(){
   var s=load();if(s.cnt<NEED||s.played>=DAILY)return;
-  s.cnt=0;s.played++;store(s);
+  var pool=GAMES.filter(function(g){return g.id!==s.last});var g=pool[Math.floor(Math.random()*pool.length)];
+  s.cnt=0;s.played++;s.last=g.id;store(s);
   var st=document.createElement('div');st.id='bnStage';document.body.appendChild(st);
-  st.innerHTML='<div class="center"><h2>スターキャッチ！</h2><p>おちてくる ⭐ を タップして あつめよう</p><p>にじいろの ⭐ は 5てん！</p><button id="bnStart">スタート</button></div>';
-  document.getElementById('bnStart').onclick=function(){run(st)};
+  st.innerHTML='<div class="center"><h2>'+g.name+'！</h2><p>'+g.how+'</p><p style="font-size:14px;opacity:.8">じかんは '+SEC+'びょう</p><button id="bnStart">スタート</button></div>';
+  document.getElementById('bnStart').onclick=function(){
+   st.innerHTML='<div class="hud"><span class="t" id="bnScore">⭐ 0</span><span class="t" id="bnTime">'+SEC+'</span></div>';
+   var ctx={st:st,score:0,rare:0,left:SEC,alive:true,W:innerWidth,H:innerHeight,
+    add:function(pts,x,y,rare){if(!ctx.alive)return;ctx.score+=pts;if(rare)ctx.rare++;snd('ok');
+     var p=document.createElement('div');p.className='pop';p.textContent='+'+pts;p.style.left=x+'px';p.style.top=y+'px';st.appendChild(p);setTimeout(function(){p.remove()},600);
+     document.getElementById('bnScore').textContent='⭐ '+ctx.score}};
+   var stop=g.run(ctx)||function(){};
+   var tm=setInterval(function(){ctx.left--;var e=document.getElementById('bnTime');if(e)e.textContent=ctx.left;if(ctx.left<=0){clearInterval(tm);ctx.alive=false;stop();finish(st,g,ctx.score,ctx.rare)}},1000);
+  };
  }
- function run(st){
-  st.innerHTML='<div class="hud"><span class="t" id="bnScore">⭐ 0</span><span class="t" id="bnTime">'+SEC+'</span></div>';
-  var score=0,rareGot=0,left=SEC,alive=true,stars=[],W=innerWidth,H=innerHeight,last=performance.now(),spawnAcc=0;
+ function tapEl(el,fn){el.addEventListener('pointerdown',function(e){e.preventDefault();fn(e)},{passive:false})}
+ /* ① スターキャッチ */
+ function gStar(c){
+  var stars=[],last=performance.now(),acc=0,W=c.W,H=c.H;
   function spawn(){
    var rare=Math.random()<0.08,el=document.createElement('div');el.className='st'+(rare?' rare':'');el.innerHTML=rare?RARE:STAR;
-   var o={el:el,x:40+Math.random()*(W-80),y:-40,v:(rare?260:150+Math.random()*120)*(1+(SEC-left)/SEC*0.6),rot:Math.random()*360,rare:rare};
-   el.addEventListener('pointerdown',function(e){e.preventDefault();if(!alive||o.dead)return;o.dead=true;el.remove();
-    var pts=o.rare?5:1;score+=pts;if(o.rare)rareGot++;snd('ok');
-    var p=document.createElement('div');p.className='pop';p.textContent='+'+pts;p.style.left=o.x+'px';p.style.top=o.y+'px';st.appendChild(p);setTimeout(function(){p.remove()},600);
-    document.getElementById('bnScore').textContent='⭐ '+score},{passive:false});
-   st.appendChild(el);stars.push(o);
+   var o={el:el,x:40+Math.random()*(W-80),y:-40,v:(rare?260:150+Math.random()*120)*(1+(SEC-c.left)/SEC*0.6),rot:Math.random()*360,rare:rare};
+   tapEl(el,function(){if(o.dead||!c.alive)return;o.dead=true;el.remove();c.add(rare?5:1,o.x,o.y,rare)});
+   c.st.appendChild(el);stars.push(o);
   }
-  function frame(t){
-   if(!alive)return;var dt=Math.min(.05,(t-last)/1000);last=t;
-   spawnAcc+=dt;var every=Math.max(.35,.75-(SEC-left)*.012);
-   while(spawnAcc>every){spawnAcc-=every;spawn()}
+  function frame(t){if(!c.alive)return;var dt=Math.min(.05,(t-last)/1000);last=t;acc+=dt;var every=Math.max(.35,.75-(SEC-c.left)*.012);
+   while(acc>every){acc-=every;spawn()}
    stars.forEach(function(o){if(o.dead)return;o.y+=o.v*dt;o.rot+=90*dt;o.el.style.transform='translate('+o.x+'px,'+o.y+'px) rotate('+o.rot+'deg)';if(o.y>H+60){o.dead=true;o.el.remove()}});
-   stars=stars.filter(function(o){return !o.dead});
-   requestAnimationFrame(frame);
-  }
+   stars=stars.filter(function(o){return !o.dead});requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
-  var tm=setInterval(function(){left--;var e=document.getElementById('bnTime');if(e)e.textContent=left;if(left<=0){clearInterval(tm);end()}},1000);
-  function end(){
-   alive=false;stars.forEach(function(o){o.el.remove()});snd('win');
-   var s=load(),before=title(s.stars);s.stars+=score;s.rare+=rareGot;if(score>s.best)s.best=score;store(s);
-   var now=title(s.stars),nt=nextTitle(s.stars);
-   st.innerHTML='<div class="center"><h2>タイムアップ！</h2><div class="big">⭐ '+score+'</div>'+
-    (rareGot?'<p>にじいろスター '+rareGot+'こ ゲット！</p>':'')+
-    '<p>これまでに あつめた スター：<b>'+s.stars+'</b>こ</p>'+
-    (now&&now!==before?'<div class="badge">🎉 しょうごう「'+now+'」を ゲット！</div>':now?'<div class="badge">しょうごう「'+now+'」</div>':'')+
-    (nt?'<p style="font-size:14px;opacity:.8">あと '+(nt[0]-s.stars)+'こで「'+nt[1]+'」</p>':'')+
-    '<p style="font-size:14px;opacity:.8">きょうは あと '+Math.max(0,DAILY-s.played)+'回 あそべるよ</p>'+
-    '<button id="bnBack">べんきょうに もどる</button></div>';
-   document.getElementById('bnBack').onclick=function(){st.remove();var b=document.getElementById('bnBox');if(b)b.remove();decorate(false)};
+  return function(){stars.forEach(function(o){o.el.remove()})};
+ }
+ /* ② モンスターたたき（3×3のあな） */
+ function gMole(c){
+  var g=document.createElement('div');g.style.cssText='position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,92px);gap:16px';
+  var holes=[];for(var i=0;i<9;i++){var h=document.createElement('div');h.style.cssText='width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 50% 70%,#0a0620,#2a1f66);position:relative;overflow:hidden;box-shadow:inset 0 -6px 0 rgba(255,255,255,.08)';g.appendChild(h);holes.push(h)}
+  c.st.appendChild(g);
+  var cols=['#ff7a59','#5bc8ff','#7be07b','#ffb347','#c58bff'];
+  function face(col,rare){return '<svg viewBox="0 0 60 60" width="76" height="76"><ellipse cx="30" cy="34" rx="24" ry="22" fill="'+(rare?'url(#bnR)':col)+'"/><circle cx="21" cy="30" r="6" fill="#fff"/><circle cx="39" cy="30" r="6" fill="#fff"/><circle cx="22" cy="31" r="3" fill="#222"/><circle cx="40" cy="31" r="3" fill="#222"/><path d="M22 42q8 6 16 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>'+(rare?'<text x="46" y="14" font-size="12">✨</text>':'')+'</svg>'}
+  var timer;
+  function pop(){if(!c.alive)return;
+   var free=holes.filter(function(h){return !h.firstChild});if(!free.length){timer=setTimeout(pop,200);return}
+   var h=free[Math.floor(Math.random()*free.length)],rare=Math.random()<0.1,m=document.createElement('div');
+   m.style.cssText='position:absolute;left:8px;top:92px;transition:top .15s ease-out;cursor:pointer';m.innerHTML=face(cols[Math.floor(Math.random()*cols.length)],rare);h.appendChild(m);
+   requestAnimationFrame(function(){m.style.top='10px'});
+   var hit=false;tapEl(m,function(){if(hit||!c.alive)return;hit=true;var r=h.getBoundingClientRect();c.add(rare?5:1,r.left+30,r.top,rare);m.style.transform='scale(.6)';m.style.opacity='.3';setTimeout(function(){m.remove()},150)});
+   var stay=Math.max(550,1100-(SEC-c.left)*18);setTimeout(function(){if(!hit){m.style.top='92px';setTimeout(function(){m.remove()},160)}},stay);
+   timer=setTimeout(pop,Math.max(320,650-(SEC-c.left)*10));
   }
+  pop();
+  return function(){clearTimeout(timer);g.remove()};
+ }
+ /* ③ ふうせんわり */
+ function gBalloon(c){
+  var bs=[],last=performance.now(),acc=0,W=c.W,H=c.H,cols=['#ff5c8a','#5bc8ff','#7be07b','#ffb347','#c58bff'];
+  function spawn(){
+   var gold=Math.random()<0.1,col=gold?'#ffd54f':cols[Math.floor(Math.random()*cols.length)],el=document.createElement('div');
+   el.style.cssText='position:absolute;left:0;top:0;width:60px;height:84px;cursor:pointer;will-change:transform';
+   el.innerHTML='<svg viewBox="0 0 60 84" width="60" height="84"><ellipse cx="30" cy="30" rx="24" ry="28" fill="'+col+'" stroke="'+(gold?'#fff3b0':'rgba(255,255,255,.4)')+'" stroke-width="2"/><ellipse cx="22" cy="20" rx="6" ry="9" fill="rgba(255,255,255,.45)"/><path d="M30 58l-4 6h8z" fill="'+col+'"/><path d="M30 64q-6 10 0 20" stroke="#ddd" stroke-width="1.5" fill="none"/></svg>';
+   var o={el:el,x:20+Math.random()*(W-80),y:H+20,v:(gold?190:110+Math.random()*80)*(1+(SEC-c.left)/SEC*0.6),sway:Math.random()*6,gold:gold};
+   tapEl(el,function(){if(o.dead||!c.alive)return;o.dead=true;el.remove();c.add(gold?5:1,o.x+20,o.y,gold)});
+   c.st.appendChild(el);bs.push(o);
+  }
+  function frame(t){if(!c.alive)return;var dt=Math.min(.05,(t-last)/1000);last=t;acc+=dt;var every=Math.max(.32,.7-(SEC-c.left)*.012);
+   while(acc>every){acc-=every;spawn()}
+   bs.forEach(function(o){if(o.dead)return;o.y-=o.v*dt;o.sway+=dt*2;o.el.style.transform='translate('+(o.x+Math.sin(o.sway)*12)+'px,'+o.y+'px)';if(o.y<-100){o.dead=true;o.el.remove()}});
+   bs=bs.filter(function(o){return !o.dead});requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+  return function(){bs.forEach(function(o){o.el.remove()})};
+ }
+ /* ④ じゅんばんタッチ（1〜9をじゅんに） */
+ function gOrder(c){
+  var wrap=document.createElement('div');wrap.style.cssText='position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;color:#fff';
+  c.st.appendChild(wrap);var n,size=6;
+  function board(){
+   n=1;var nums=[];for(var i=1;i<=size;i++)nums.push(i);nums.sort(function(){return Math.random()-.5});
+   wrap.innerHTML='<p style="font-weight:800;margin:0 0 12px">つぎは <b id="bnNext" style="font-size:26px;color:#ffd54f">1</b></p><div id="bnG" style="display:grid;grid-template-columns:repeat(3,84px);gap:12px"></div>';
+   var gEl=document.getElementById('bnG');
+   nums.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.style.cssText='width:84px;height:84px;border:0;border-radius:20px;font-size:32px;font-weight:900;color:#3b2a00;background:#ffd54f;box-shadow:0 5px 0 #c48f00;cursor:pointer';
+    tapEl(b,function(){if(!c.alive||b.disabled)return;
+     if(v===n){b.disabled=true;b.style.opacity='.25';b.style.boxShadow='none';n++;snd('ok');var nx=document.getElementById('bnNext');if(nx)nx.textContent=n<=size?n:'🎉';
+      if(n>size){var r=wrap.getBoundingClientRect();c.add(5,r.left+r.width/2-10,r.top,false);if(size<9)size++;setTimeout(function(){if(c.alive)board()},250)}}
+     else{snd('ng');b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:200})}});
+    gEl.appendChild(b)});
+  }
+  board();
+  return function(){wrap.remove()};
+ }
+ /* おわりの画面（どのゲームも共通） */
+ function finish(st,g,score,rareGot){
+  snd('win');
+  var s=load(),before=title(s.stars);s.stars+=score;s.rare=(s.rare||0)+rareGot;s.best=s.best||{};if(typeof s.best!=='object')s.best={};
+  var nb=score>(s.best[g.id]||0);if(nb)s.best[g.id]=score;store(s);
+  var now=title(s.stars),nt=nextTitle(s.stars);
+  st.innerHTML='<div class="center"><h2>タイムアップ！</h2><div class="big">⭐ '+score+'</div>'+
+   (nb&&score>0?'<p>🏆 '+g.name+'の じこベスト！</p>':'')+
+   (rareGot?'<p>とくべつな ⭐ '+rareGot+'こ ゲット！</p>':'')+
+   '<p>これまでに あつめた スター：<b>'+s.stars+'</b>こ</p>'+
+   (now&&now!==before?'<div class="badge">🎉 しょうごう「'+now+'」を ゲット！</div>':now?'<div class="badge">しょうごう「'+now+'」</div>':'')+
+   (nt?'<p style="font-size:14px;opacity:.8">あと '+(nt[0]-s.stars)+'こで「'+nt[1]+'」</p>':'')+
+   '<p style="font-size:14px;opacity:.8">きょうは あと '+Math.max(0,DAILY-s.played)+'回 あそべるよ</p>'+
+   '<button id="bnBack">べんきょうに もどる</button></div>';
+  document.getElementById('bnBack').onclick=function(){st.remove();var b=document.getElementById('bnBox');if(b)b.remove();decorate(false)};
  }
 
  /* win() のあとに差しこむ */
