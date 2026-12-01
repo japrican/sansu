@@ -392,6 +392,8 @@ body.navon .bnav{display:flex}
 .setbox .setbadge{background:var(--accent)}
 .spk{background:var(--primary);box-shadow:0 4px 0 var(--primary-d);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .row.kid .bub .em{color:#fff;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.fb .why{background:rgba(255,255,255,.75);border-radius:12px;padding:6px 10px;margin:6px 0;line-height:1.55;font-weight:500;text-align:left}
+.fb .whyh{display:block;font-size:12px;font-weight:800;opacity:.7;margin-bottom:1px}
 </style>
 </head>
 <body>
@@ -513,6 +515,179 @@ body.navon .bnav{display:flex}
   </div>
 </div>
 
+<script>
+/* まちがえた理由（小学生）エンジン */
+var XS=window.XS||{};
+function whyOf(B,mine){
+ try{
+ const u=B.u,p=B.p;mine=String(mine);const st=s=>String(s).replace(/<[^>]*>/g,'');
+ if(p.w&&p.w[mine]!=null)return p.w[mine];
+ if(typeof SXG==='function'){const r=SXG(u,p,mine);if(r)return r}
+ const t=XS[u.t];
+ if(t){const qk='@'+st(p.q);if(t[qk]&&t[qk][mine]!=null)return t[qk][mine];if(t[mine]!=null)return t[mine]}
+ const its=u.items||[];
+ if(u.type==='read'){const h=its.find(i=>String(i[1])===mine);if(h)return `「${mine}」は「${h[0]}」の 読み方だよ。`}
+ if(u.type==='write'){const h=its.find(i=>String(i[0])===mine);if(h)return `「${mine}」は「${h[1]}」と 読む 漢字だよ。`;return `「${mine}」は 形や 読みが にている べつの 漢字だよ。`}
+ if(u.type==='en'){let h=its.find(i=>String(i[1])===mine);if(h)return `「${mine}」は 英語で ${h[0]} だよ。`;h=its.find(i=>String(i[0])===mine);if(h)return `${mine} は「${h[1]}」という 意味だよ。`}
+ if(u.type==='qa'||!u.type){const h=its.find(i=>String(i[1])===mine);if(h)return h[3]?h[3]:`「${mine}」は「${st(h[0])}」の こたえだよ。`}
+ }catch(e){}
+ return '';
+}
+function whyBox(B,btn){const mine=(btn.dataset.v!==undefined?btn.dataset.v:String(B.p.o[+btn.dataset.i]));const w=whyOf(B,mine);
+ return w?`<div class="why"><span class="whyh">えらんだ「${fmt(mine)}」</span>${fmt(w)}</div>`:'<br>'}
+
+/* 算数：まちがいの種類を見分ける */
+var SXH={
+'10までの たしざん':'「あわせて いくつ」は ゆびや ●で かぞえて たしかめよう。',
+'10までの ひきざん':'「のこりは いくつ」は、ひく数だけ ●を けして かぞえよう。',
+'くりあがりの たしざん':'あと いくつで 10 に なるかを 考えて、10 と のこりに わけよう。',
+'くりさがりの ひきざん':'ひかれる数を 10 と ばらに わけて、10 から ひこう。',
+'2けたの たしざん':'一のくらい どうし、十のくらい どうしを たそう。10 を こえたら くり上げるよ。',
+'2けたの ひきざん':'一のくらいが ひけないときは、十のくらいから 10 を かりよう。',
+'九九（2〜5のだん）':'九九を となえて たしかめよう。かける数が 1 ふえると、こたえは かけられる数だけ ふえるよ。',
+'九九（6〜9のだん）':'九九を となえて たしかめよう。かける順番を 入れかえても こたえは 同じだよ。',
+'わり算':'わる数の だんの 九九で、わられる数に なる ものを さがそう。',
+'あまりのあるわり算':'あまりは わる数より 小さく なるよ。わる数 × 商 ＋ あまり ＝ わられる数 で たしかめよう。',
+'2けた×1けたのかけ算':'十のくらいと 一のくらいに わけて かけてから たそう。',
+'3けたのたし算・ひき算':'くらいを そろえて、一のくらいから じゅんに 計算しよう。',
+'2けた÷1けたのわり算':'十のくらいから じゅんに わろう。わる数 × 商 で たしかめよう。',
+'小数のたし算・ひき算':'小数点を そろえて 計算しよう。',
+'計算のじゅんじょ':'× と ÷ を 先に、＋ と − は あとで 計算しよう。',
+'がい数（四捨五入）':'百の位までの がい数は、その 1つ下（十の位）を 四捨五入するよ。',
+'小数のかけ算':'小数点が ないものとして かけてから、小数点を うとう。',
+'分数のたし算（通分）':'分母を そろえて（通分して）から、分子だけ たそう。',
+'平均':'平均 ＝ 合計 ÷ 個数。',
+'最小公倍数':'両方の 数の 倍数の うち、いちばん 小さい 数が 最小公倍数だよ。',
+'分数のかけ算':'分子 どうし、分母 どうしを かけよう。',
+'分数のわり算':'わる数を ひっくり返して（逆数にして）かけよう。',
+'比':'両方の 数を 同じ 数で わって、できるだけ 小さい 整数の 比に しよう。順番は そのまま。',
+'速さ':'速さ ＝ 道のり ÷ 時間、時間 ＝ 道のり ÷ 速さ、道のり ＝ 速さ × 時間。',
+'10までの かず':'1つずつ ゆびで おさえながら かぞえよう。',
+'100までの かず':'10 の たばが 十のくらい、ばらが 一のくらいだよ。',
+'かたちあそび':'はこ：ころがらない、つつ：よこにすると ころがる、ボール：どの むきにも ころがる。',
+'ながさ・かさくらべ':'コップの 数や ますの 数が 多いほうが 多い（長い）よ。',
+'とけい':'みじかい はりが「なんじ」、ながい はりが「なんぷん」を あらわすよ。',
+'かずを せいりする':'いちばん 高く つみあがっている ものが いちばん おおいよ。',
+'1000までの かず':'百のくらい・十のくらい・一のくらいに わけて 考えよう。',
+'分数の はじまり':'同じ 大きさに わけた 1つ分が「分母ぶんの 1」だよ。',
+'三角形と四角形':'正方形：4つの 辺が 同じ 長さで 4つの 角が 直角。長方形：4つの 角が 直角。',
+'はこの 形':'はこの 形は 面 6、辺 12、ちょう点 8。',
+'長さ（cm・mm・m）':'1cm ＝ 10mm、1m ＝ 100cm。単位を そろえてから 考えよう。',
+'かさ（L・dL・mL）':'1L ＝ 10dL ＝ 1000mL、1dL ＝ 100mL。',
+'時こくと時間':'1時間 ＝ 60分、1日 ＝ 24時間。',
+'表とグラフ':'グラフの ●や ○の 数を かぞえよう。',
+'大きな数（万）':'一万を 10こ 集めると 十万。くらいを そろえて 考えよう。',
+'小数':'0.1 が いくつ分かを 考えよう。',
+'分数':'分母が 同じ 分数の たし算・ひき算は、分子だけ 計算するよ。分母は そのまま。',
+'□を使った式':'□を もとめるには、逆の 計算を しよう（たし算 ↔ ひき算、かけ算 ↔ わり算）。',
+'円と球':'直径 ＝ 半径 × 2。',
+'二等辺三角形・正三角形':'正三角形：3つの 辺が 同じ。二等辺三角形：2つの 辺が 同じ。',
+'長さ（km）と重さ':'1km ＝ 1000m、1kg ＝ 1000g。',
+'時こくと時間（秒）':'1分 ＝ 60秒。',
+'ぼうグラフ':'1目もりが いくつを あらわすかを たしかめてから 読もう。',
+'大きな数（億・兆）':'1万の 1万倍が 1億、1億の 1万倍が 1兆。',
+'小数×整数・小数÷整数':'小数点の いちに 気をつけよう。',
+'分数（仮分数・帯分数）':'分子 ÷ 分母 の 商が 整数の 部分、あまりが 分子に なるよ。',
+'角の大きさ':'一直線は 180°、直角は 90°、1回転は 360°。',
+'垂直・平行と四角形':'台形：1組の 辺が 平行。平行四辺形：2組の 辺が 平行。ひし形：4つの 辺が 同じ 長さ。',
+'面積':'長方形の 面積 ＝ たて × 横、正方形 ＝ 1辺 × 1辺。単位は cm²。',
+'直方体と立方体':'直方体・立方体は 面 6、辺 12、頂点 8。',
+'変わり方':'表を たてに 見て、どんな きまりで ふえているかを 見つけよう。',
+'折れ線グラフ':'1目もりが いくつかを たしかめて、点の 高さを 読もう。',
+'分数と小数・整数':'分数を 小数に するには、分子 ÷ 分母 を 計算しよう。',
+'合同な図形':'合同な 図形は、形も 大きさも 同じ。対応する 辺の 長さや 角の 大きさも 同じだよ。',
+'図形の角':'三角形の 3つの 角の 和は 180°、四角形の 4つの 角の 和は 360°。',
+'三角形・四角形の面積':'三角形 ＝ 底辺 × 高さ ÷ 2、平行四辺形 ＝ 底辺 × 高さ、ひし形 ＝ 対角線 × 対角線 ÷ 2。',
+'体積':'直方体 ＝ たて × 横 × 高さ、立方体 ＝ 1辺 × 1辺 × 1辺。単位は cm³。',
+'正多角形と円周':'円周 ＝ 直径 × 3.14。正多角形の まわり ＝ 1辺 × 辺の 数。',
+'割合・百分率':'割合 ＝ くらべる量 ÷ もとにする量。百分率は 割合 × 100。',
+'比例':'1つ分の 量 × いくつ分 で もとめよう。',
+'帯グラフ・円グラフ':'全体は 100%。のこりは 100% から ひこう。',
+'文字を使った式':'x に 数を 入れて、かけ算を 先に 計算しよう。',
+'対称な図形':'線対称：二つ折りで ぴったり重なる。点対称：180° 回すと ぴったり重なる。',
+'拡大図と縮図':'実際の 長さ ＝ 地図上の 長さ × 縮尺の 分母。単位を なおすのを わすれずに。',
+'円の面積':'円の 面積 ＝ 半径 × 半径 × 3.14。',
+'角柱・円柱の体積':'角柱・円柱の 体積 ＝ 底面積 × 高さ。',
+'比例と反比例':'比例：y ＝ きまった数 × x。反比例：x × y ＝ きまった数。',
+'データの調べ方':'平均：合計 ÷ 個数。中央値：小さい順に ならべた まん中。最頻値：いちばん 多く 出てくる 値。',
+'場合の数':'表や 図に かいて、同じ 組み合わせを 2回 数えないように しよう。'
+};
+function SXG(u,p,mine){
+ const T=u.t,H=SXH[T]||'',A=String(p.a),M=String(mine),Q=String(p.q).replace(/<[^>]*>/g,'');
+ const out=r=>r?(H&&r.indexOf(H)<0?r+' '+H:r):H;
+ const big=s=>{let m=String(s).match(/^(\d+(?:\.\d+)?)(兆|億|万)?/);if(!m)return NaN;return +m[1]*({兆:1e12,億:1e8,万:1e4}[m[2]]||1)};
+ const fv=s=>{s=String(s).trim();let m=s.match(/^(\d+)と(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];m=s.match(/^(-?\d+)\/(\d+)/);if(m)return m[1]/m[2];m=s.match(/(-?\d+(?:\.\d+)?)/);return m?+m[1]:NaN};
+ const frac=s=>{const m=String(s).match(/^(\d+)\/(\d+)$/);return m?[+m[1],+m[2]]:null};
+ const unit=s=>String(s).replace(/[\d.\/\s]|と/g,'');
+ const eq=(a,b)=>Math.abs(a-b)<1e-9;
+ let r='';
+ // ---- 単元ごとの見分け ----
+ const ops=Q.match(/(\d+(?:\.\d+)?(?:\/\d+)?)\s*([+−×÷])\s*(\d+(?:\.\d+)?(?:\/\d+)?)/);
+ const x=ops?fv(ops[1]):NaN,op=ops?ops[2]:'',y=ops?fv(ops[3]):NaN;
+ const a=fv(A),m=fv(M);
+ if(T==='あまりのあるわり算'){const pa=A.match(/(\d+) あまり (\d+)/),pm=M.match(/(\d+) あまり (\d+)/);
+  if(pa&&pm){if(+pm[2]>=y)r='あまりが わる数より 大きいよ。商を 1つ ふやせるね。';else if(+pm[1]!==+pa[1])r='商が ちがうよ。わる数 × 商 が わられる数を こえないように しよう。';else r='あまりが ちがうよ。わられる数 − わる数 × 商 を 計算しよう。'}}
+ else if(T==='計算のじゅんじょ'){const t=Q.match(/(\d+)\s*([+−])\s*(\d+)\s*([×÷])\s*(\d+)/);if(t){const l=t[2]==='+'?(+t[1])+(+t[3]):(+t[1])-(+t[3]);const lr=t[4]==='×'?l*(+t[5]):l/(+t[5]);if(eq(m,lr))r='左から じゅんに 計算してしまったよ。× と ÷ を 先に 計算しよう。'}}
+ else if(T==='がい数（四捨五入）'){const n=+(Q.match(/^(\d+)/)||[])[1];if(n){if(eq(m,Math.floor(n/100)*100))r='切り捨てて しまったよ。十の位が 5 以上なら 切り上げよう。';else if(eq(m,Math.round(n/1000)*1000))r='千の位までの がい数に なっているよ。';else if(eq(m,Math.round(n/10)*10))r='十の位までの がい数に なっているよ。'}}
+ else if(/分数/.test(T)&&ops&&frac(ops[1])&&frac(ops[3])){const [n1,d1]=frac(ops[1]),[n2,d2]=frac(ops[3]);const fm=frac(M);
+  if(op==='+'&&fm&&fm[0]===n1+n2&&fm[1]===d1+d2)r='分母 どうしも たしてしまったよ。分母は たさないよ。';
+  else if(op==='+'&&d1===d2&&fm&&fm[1]===d1*2)r='分母は そのまま。分子だけ たそう。';
+  else if(op==='−'&&d1===d2&&fm&&fm[1]===d1*2)r='分母は そのまま。分子だけ ひこう。';
+  else if(op==='÷'&&eq(m,(n1*n2)/(d1*d2)))r='ひっくり返さずに かけてしまったよ。わる数を 逆数に してから かけよう。';
+  else if(op==='÷'&&eq(m,1/a))r='逆数に なっているよ。ひっくり返すのは わる数のほうだけ。';
+  else if(op==='×'&&eq(m,(n1*d2)/(d1*n2)))r='わり算に なっているよ。分子どうし・分母どうしを かけよう。';
+  else if(op==='×'&&fm&&fm[0]===n1*n2&&fm[1]===d1+d2)r='分母を たしてしまったよ。分母も かけよう。'}
+ else if(T==='分数と小数・整数'){if(/\./.test(A)&&!/\./.test(M))r='小数点が ないよ。分子 ÷ 分母 を 計算しよう。';else{const f=Q.match(/(\d+)\/(\d+)/);if(f&&M===f[2]+'.'+f[1])r='分母と 分子を ならべただけに なっているよ。';else if(f&&M===f[1]+'.'+f[2])r='分子と 分母を ならべただけだよ。わり算を しよう。'}}
+ else if(T==='分数（仮分数・帯分数）'){const f=Q.match(/(\d+)\/(\d+)/),pm=M.match(/(\d+)と(\d+)\/(\d+)/);if(f&&pm){if(+pm[2]>=+f[2])r='分子が 分母より 大きいよ。整数の 部分を もっと ふやせるね。';else r='整数の 部分か 分子が ちがうよ。分子 ÷ 分母 で たしかめよう。'}}
+ else if(T==='比'){const pa=A.split(':').map(s=>+s),pm=M.split(':').map(s=>+s);if(pm.length===2){if(pm[0]===pa[1]&&pm[1]===pa[0])r='順番が 逆に なっているよ。';else if(eq(pm[0]/pm[1],pa[0]/pa[1]))r='まだ かんたんに できるよ。';else r='もとの 比と 等しく ないよ。両方を 同じ 数で わろう。'}}
+ else if(T==='速さ'){const ns=(Q.match(/\d+/g)||[]).map(Number);if(ns.length>=2&&eq(m,ns[0]*ns[1]))r='かけ算に なっているよ。この問題は わり算だよ。'}
+ else if(T==='面積'||T==='体積'){if(unit(A)!==unit(M)&&eq(a,m))r=T==='面積'?'単位が ちがうよ。面積の 単位は cm²。':'単位が ちがうよ。体積の 単位は cm³。';
+  else{const ns=(Q.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+   if(T==='面積'){if(ns.length===1&&(eq(m,ns[0]*4)))r='それは まわりの 長さだよ。面積は 1辺 × 1辺。';else if(ns.length===1&&eq(m,ns[0]*2))r='たし算に なっているよ。1辺 × 1辺 だよ。';else if(ns.length>=2&&eq(m,2*(ns[0]+ns[1])))r='それは まわりの 長さだよ。面積は たて × 横。';else if(ns.length>=2&&eq(m,ns[0]+ns[1]))r='たし算に なっているよ。たて × 横 だよ。'}
+   else{if(ns.length===1&&eq(m,ns[0]*ns[0]))r='1辺 × 1辺 で 止まっているよ。もう 1回 かけよう。';else if(ns.length===1&&eq(m,ns[0]*12))r='それは 辺の 長さの 合計だよ。';else if(ns.length===1&&eq(m,ns[0]*3))r='たし算に なっているよ。1辺 × 1辺 × 1辺 だよ。';else if(ns.length>=3&&eq(m,ns[0]*ns[1]))r='高さを かけるのを わすれているよ。'}}}
+ else if(T==='三角形・四角形の面積'){const ns=(Q.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(eq(m,a*2))r='÷ 2 を わすれているよ。三角形と ひし形は ÷ 2 が いるよ。';else if(eq(m,a/2))r='÷ 2 は いらないよ。平行四辺形は 底辺 × 高さ。';else if(ns.length>=2&&eq(m,ns[0]+ns[1]))r='たし算に なっているよ。かけ算だよ。'}
+ else if(T==='角柱・円柱の体積'){const ns=(Q.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(eq(m,a/2))r='÷ 2 は いらないよ。底面積 × 高さ。';else if(eq(m,a*3))r='× 3 は いらないよ。底面積 × 高さ。';else if(ns.length>=2&&eq(m,ns[0]+ns[1]))r='たし算に なっているよ。かけ算だよ。'}
+ else if(T==='円と球'){const rr=+(Q.match(/(\d+)cm/)||[])[1];if(eq(m,rr))r='半径の ままだよ。直径は 半径の 2倍。';else if(eq(m,rr*4))r='4倍に なっているよ。直径は 半径の 2倍。';else if(eq(m,rr/2))r='半分に してしまったよ。直径は 半径の 2倍。'}
+ else if(T==='正多角形と円周'){if(/円周/.test(Q)){if(eq(m,a/2))r='半径 × 3.14 に なっているよ。円周は 直径 × 3.14。';else if(eq(m,a*2))r='直径を 2倍 してしまったよ。';else if(eq(m,a/3.14*3))r='円周率は 3 ではなく 3.14 だよ。'}}
+ else if(T==='円の面積'){if(eq(m,a*2))r='それは 円周（直径 × 3.14）だよ。面積は 半径 × 半径 × 3.14。';else if(eq(m,a*4))r='直径で 計算しているよ。半径 × 半径 × 3.14。'}
+ else if(T==='割合・百分率'){if(eq(m,a/10)||eq(m,a*10))r='けたが ずれているよ。割合を 100倍 すると 百分率に なるよ。';else if(eq(m,100-a))r='のこりの 割合に なっているよ。'}
+ else if(T==='帯グラフ・円グラフ'){r='全体は 100%。100% から ほかの 割合を ひこう。'}
+ else if(T==='図形の角'){const ns=(Q.match(/(\d+)°/g)||[]).map(s=>parseInt(s));const s=ns.reduce((q,v)=>q+v,0);if(/三角形/.test(Q)&&eq(m,360-s))r='三角形の 角の 和は 360° ではなく 180° だよ。';else if(/四角形/.test(Q)&&eq(m,180-s))r='四角形の 角の 和は 180° ではなく 360° だよ。'}
+ else if(T==='角の大きさ'){const n=parseInt((Q.match(/(\d+)°/)||[])[1]);if(n&&eq(m,360-n))r='一直線は 360° ではなく 180° だよ。';else if(n&&eq(m,n))r='のこりの 角は 同じ 大きさとは かぎらないよ。180° から ひこう。'}
+ else if(T==='平均'){const ns=(Q.match(/\d+/g)||[]).map(Number);const s=ns.reduce((q,v)=>q+v,0);if(eq(m,s))r='それは 合計だよ。個数で わろう。'}
+ else if(T==='最小公倍数'){const ns=(Q.match(/\d+/g)||[]).map(Number);if(eq(m,1))r='1 は 公約数だよ。公倍数は 両方の 数より 大きいか 同じだよ。';else if(ns.length>=2&&eq(m,ns[0]*ns[1])&&!eq(m,a))r='2つの 数を かけた 数は 公倍数だけど、いちばん 小さいとは かぎらないよ。';else if(eq(m,a*2))r='公倍数だけど、いちばん 小さい ものではないよ。';else r='両方の 数で わりきれるか たしかめよう。'}
+ else if(T==='データの調べ方'){const ns=(Q.match(/\d+(?:、\d+)+/)||[''])[0].split('、').map(Number).filter(v=>!isNaN(v));if(ns.length){const av=ns.reduce((q,v)=>q+v,0)/ns.length;if(/中央値|最頻値/.test(Q)&&eq(m,av))r='それは 平均だよ。'}}
+ else if(T==='文字を使った式'){const t=Q.match(/x = (\d+).*?x × (\d+) \+ (\d+)/);if(t){const X=+t[1],k=+t[2],c=+t[3];if(eq(m,X*k))r='＋ ' + c + ' を わすれているよ。';else if(eq(m,X*(k+c)))r='たし算を 先に 計算してしまったよ。かけ算が 先。';else if(eq(m,X+k+c))r='x × ' + k + ' を たし算に してしまったよ。'}}
+ else if(T==='□を使った式'&&ops){const ns=(Q.match(/\d+/g)||[]).map(Number);if(ns.length>=2){if(/\+/.test(Q)&&eq(m,ns[0]+ns[1]))r='たし算を してしまったよ。□ ＝ ' + ns[1] + ' − ' + ns[0] + ' だよ。';else if(/×/.test(Q)&&eq(m,ns[0]*ns[1]))r='かけ算を してしまったよ。□ ＝ ' + ns[1] + ' ÷ ' + ns[0] + ' だよ。'}}
+ else if(T==='拡大図と縮図'){if(eq(m,a/10)||eq(m,a*10)||eq(m,a/100)||eq(m,a*100))r='単位を なおすときに けたが ずれているよ。1m ＝ 100cm。'}
+ else if(/長さ|かさ|重さ|時こくと時間/.test(T)){const ns=(Q.match(/\d+/g)||[]).map(Number);if(ns.length>=2&&M===String(ns[0])+String(ns[1]))r='数を ならべただけに なっているよ。単位を そろえよう。';else if(ns.length>=2&&eq(m,ns[0]+ns[1]))r='そのまま たしてしまったよ。大きい 単位を 小さい 単位に なおしてから たそう。'}
+ if(!r&&T==='分数の はじまり'){const fm=frac(M),fa=frac(A);if(fm&&fa){if(fm[0]===fa[1]&&fm[1]===fa[0])r='分母と 分子が 逆だよ。わけた 数が 分母（下）。';else r=`それは ${fm[1]}つに わけた ${fm[0]}つ分だよ。`}}
+ else if(T==='はこの 形'||T==='直方体と立方体'){r={6:'6 は 面の 数だよ。',12:'12 は 辺の 数だよ。',8:'8 は ちょう点の 数だよ。',4:'4 は 1つの 面の 辺（ちょう点）の 数だよ。'}[m]||''}
+ else if(T==='三角形と四角形'&&!isNaN(m)){r={3:'3 は 三角形の 辺（ちょう点）の 数だよ。',4:'4 は 四角形の 辺（ちょう点）の 数だよ。'}[m]||''}
+ else if(T==='時こくと時間'&&!isNaN(m)&&!/じ/.test(M)){r={24:'24 は 1日の 時間の 数だよ。',60:'60 は 1時間の 分の 数（1分の 秒の 数）だよ。',7:'7 は 1週間の 日の 数だよ。',10:'時間は 10 ではなく 60 で くり上がるよ。',100:'時間は 100 ではなく 60 で くり上がるよ。'}[m]||''}
+ else if(T==='くりさがりの ひきざん'&&ops){if(eq(m,y-(x-10)))r='一のくらいで、ひく数から ひかれる数を ひいてしまったよ。10 から ひこう。'}
+ else if(T==='2けた×1けたのかけ算'&&ops){if(eq(m,(x-x%10)*y+x%10))r='一のくらいの 数を かけるのを わすれているよ。'}
+ if(r)return out(r);
+ // ---- 共通の見分け ----
+ if(ops&&frac(ops[1])&&frac(ops[3])&&frac(M)){const [n1,d1]=frac(ops[1]),[n2,d2]=frac(ops[3]),fm=frac(M);if(fm[0]===n1+n2&&fm[1]===d1+d2)return out('分子 どうし・分母 どうしを たしてしまったよ。')}
+ if(!isNaN(a)&&!isNaN(m)&&unit(A)===unit(M)){
+  if(op==='−'&&eq(m,x+y))r='ひき算なのに たし算を してしまったよ。';
+  else if(op==='+'&&eq(m,Math.abs(x-y)))r='たし算なのに ひき算を してしまったよ。';
+  else if(op==='×'&&eq(m,x+y))r='かけ算なのに たし算を してしまったよ。';
+  else if(op==='÷'&&eq(m,x*y))r='わり算なのに かけ算を してしまったよ。';
+  else if(op==='÷'&&eq(m,x-y))r='わり算なのに ひき算を してしまったよ。';
+  else if(op==='−'&&x>=10&&y>=1){const dx=String(Math.round(x)),dy=String(Math.round(y)).padStart(dx.length,'0');let nb='';for(let i=0;i<dx.length;i++)nb+=Math.abs(+dx[i]-+dy[i]);if(eq(m,+nb)&&!eq(m,a))r='ひけない ところで、下の 数から 上の 数を ひいてしまったよ。上の くらいから 10 かりよう。'}
+  if(!r&&op==='×'&&(eq(m,a+x)||eq(m,a-x)||eq(m,a+y)||eq(m,a-y)))r='1つ分 ずれているよ。九九を もういちど となえてみよう。';
+  if(!r&&(eq(m,a*10)||eq(m,a/10))&&(/\./.test(A+M+Q)))r='小数点の いちが 1つ ずれているよ。';
+  if(!r&&(eq(m,a*10)||eq(m,a/10)||eq(m,a*100)||eq(m,a/100)))r='けたが ずれているよ。くらいを そろえて 考えよう。';
+  {const d=Math.round(Math.abs(m-a)*1000)/1000;if(!r&&[1,2,3,0.1,0.2,0.3].includes(d))r=`こたえより ${d} ${m>a?'大きい':'小さい'}よ。`;}
+  if(!r&&a>=10&&[10,100,1000].includes(Math.abs(m-a))){const k={10:'十',100:'百',1000:'千'}[Math.abs(m-a)];r=`${k}のくらいが 1 ずれているよ。くり上がり・くり下がりに 気をつけよう。`}
+  if(!r&&isFinite(big(A))&&isFinite(big(M))&&/[億兆万]/.test(A+M)&&!eq(big(A),big(M)))r='くらい（万・億・兆）が ずれているよ。';
+  if(!r)r=`こたえより ${m>a?'大きい':'小さい'}よ。`;
+ }
+ return out(r);
+}
+</script>
 <script>
 /* ===================== 設定 ===================== */
 const APP_ID = 'sansu';
@@ -1315,7 +1490,7 @@ function answer(btn){
   }else{
     beep('ng');btn.classList.add('ng');B.miss++;B.lives--;m.classList.remove('atk');void m.offsetWidth;m.classList.add('atk');drawStatus();
     fb.className='fb bad show';
-    fb.innerHTML=`<b>おしい！ こたえは ${fmt(B.p.a)}</b><br>${fmt(B.p.x)}<button class="next" onclick="${B.lives<=0?'lose()':'nextQ()'}">${B.lives<=0?'けっかを見る':'つぎの もんだい ▶'}</button>`;
+    fb.innerHTML=`<b>おしい！ こたえは ${fmt(B.p.a)}</b>${whyBox(B,btn)}${fmt(B.p.x)}<button class="next" onclick="${B.lives<=0?'lose()':'nextQ()'}">${B.lives<=0?'けっかを見る':'つぎの もんだい ▶'}</button>`;
     fb.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
 }
