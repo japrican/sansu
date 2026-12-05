@@ -837,14 +837,14 @@ const UNITS=[
  [O,'12の「1」は 十のくらいへ <span class="em">くりあがる</span>んだ。十のくらいは 2 + 3 + 1 で？'],
  [K,'6！ だから <span class="em">62</span>！'],
  [O,'かんぺき！ くりあがりの「1」を わすれないのが コツだよ。']],
- gen(){const a=R(11,79),b=R(11,99-a),s=a+b;return{q:`${a} + ${b} = ？`,a:s,o:opts(s,[s-10,s+10,s+1,s-1],near(s,5)),x:`一のくらいから じゅんに たそう。こたえは ${s}だよ。`}}},
+ gen(){const a=R(11,79),b=R(11,99-a),s=a+b;return{q:`${a} + ${b} = ？`,a:s,o:opts(s,[s-10,s+10,s+1,s-1],near(s,5)),x:xAddS(a,b,1)}}},
 {g:2,t:'2けたの ひきざん',m:'クリサガール',chat:[
  [K,'<span class="big">52 − 17</span> は、一のくらいの 2から 7が ひけない…'],
  [O,'十のくらいから <span class="em">10を かりて</span>くるよ。2が 12に なるね。'],
  [K,'12 − 7 = 5。十のくらいは 5が 4に へって、4 − 1 = 3。'],
  [O,'だから？'],
  [K,'<span class="em">35</span>！']],
- gen(){const a=R(21,99),b=R(11,a-1),s=a-b;const noBorrow=Math.abs(Math.floor(a/10)-Math.floor(b/10))*10+Math.abs(a%10-b%10);return{q:`${a} − ${b} = ？`,a:s,o:opts(s,[noBorrow,s+10,s-10,s+1],near(s,5)),x:`ひけないときは 十のくらいから 10を かりよう。こたえは ${s}だよ。`}}},
+ gen(){const a=R(21,99),b=R(11,a-1),s=a-b;const noBorrow=Math.abs(Math.floor(a/10)-Math.floor(b/10))*10+Math.abs(a%10-b%10);return{q:`${a} − ${b} = ？`,a:s,o:opts(s,[noBorrow,s+10,s-10,s+1],near(s,5)),x:xSubS(a,b,1)}}},
 {g:2,t:'九九（2〜5のだん）',m:'クククック',chat:[
  [O,'かけざんは「<span class="em">おなじ かずが なんこ分</span>」だよ。'],
  [O,'3こ入りの おかしが 4ふくろ。ぜんぶで？'],
@@ -884,8 +884,8 @@ const UNITS=[
  [K,'一の位、十の位、百の位の順に計算するんだよね。'],
  [O,'そう！ くり上がり・くり下がりは<span class="em">となりの位</span>に知らせるだけ。'],
  [K,'位をそろえれば こわくない！']],
- gen(){if(Math.random()<.5){const a=R(101,898),b=R(101,999-a),s=a+b;return{q:`${a} + ${b} = ？`,a:s,o:opts(s,[s-10,s+10,s-100,s+1],near(s,9)),x:`一の位からじゅんに計算して ${s}。`}}
-  const a=R(201,999),b=R(101,a-1),s=a-b;return{q:`${a} − ${b} = ？`,a:s,o:opts(s,[s+10,s-10,s+100,s+1],near(s,9)),x:`一の位からじゅんに計算して ${s}。`}}},
+ gen(){if(Math.random()<.5){const a=R(101,898),b=R(101,999-a),s=a+b;return{q:`${a} + ${b} = ？`,a:s,o:opts(s,[s-10,s+10,s-100,s+1],near(s,9)),x:xAddS(a,b,0)}}
+  const a=R(201,999),b=R(101,a-1),s=a-b;return{q:`${a} − ${b} = ？`,a:s,o:opts(s,[s+10,s-10,s+100,s+1],near(s,9)),x:xSubS(a,b,0)}}},
 /* ---------- 4年 ---------- */
 {g:4,t:'2けた÷1けたのわり算',m:'ワリザン王',chat:[
  [O,'<span class="big">84 ÷ 3</span> は、<span class="em">十の位から</span>わっていくよ。'],
@@ -901,7 +901,7 @@ const UNITS=[
  [O,'つまり？'],
  [K,'<span class="em">4.3</span>！']],
  gen(){let x=R(11,99),y=R(1,99);const plus=Math.random()<.5||x===y;if(!plus&&y>x)[x,y]=[y,x];const t=plus?x+y:x-y,s=dec(t);
-  return{q:`${dec(x)} ${plus?'+':'−'} ${dec(y)} = ？`,a:s,o:opts(s,[dec(t+10),dec(t>10?t-10:t+1),dec(t*10),dec(t+1)],()=>dec(Math.max(1,t+pick([-1,1])*R(1,15)))),x:`小数点をそろえて計算すると ${s}。`}}},
+  return{q:`${dec(x)} ${plus?'+':'−'} ${dec(y)} = ？`,a:s,o:opts(s,[dec(t+10),dec(t>10?t-10:t+1),dec(t*10),dec(t+1)],()=>dec(Math.max(1,t+pick([-1,1])*R(1,15)))),x:`0.1が いくつ分かで 考えよう。${dec(x)}は 0.1が ${x}こ、${dec(y)}は 0.1が ${y}こ。${x} ${plus?'+':'−'} ${y} = ${t}こ だから、${s}。`}}},
 {g:4,t:'計算のじゅんじょ',m:'ジュンバンダ',chat:[
  [K,'<span class="big">3 + 4 × 2</span> は、7 × 2 = 14？'],
  [O,'ざんねん！ ルールがあるんだ。<span class="em">× と ÷ は、+ と − より先</span>に計算するよ。'],
@@ -1709,6 +1709,17 @@ document.addEventListener('click',function(e){var el=e.target.closest&&e.target.
  if(document.readyState!=='loading')render();else document.addEventListener('DOMContentLoaded',render);
  setTimeout(render,300);
 })();
+</script>
+<script>/* 算数：とちゅうの計算を見せる */
+function xAddS(a,b,kana){var P=kana?['一のくらい','十のくらい','百のくらい','千のくらい']:['一の位','十の位','百の位','千の位'],out=[],c=0,i=0,x=a,y=b;
+ while(x>0||y>0||c>0){var da=x%10,db=y%10,t=da+db+c,line=P[i]+'：'+da+' + '+db+(c?' + くり上がりの 1':'')+' = '+t;
+  if(t>=10&&(x>=10||y>=10)){line+='。'+(t%10)+'を 書いて、1 くり上げる'}c=t>=10?1:0;out.push(line);x=Math.floor(x/10);y=Math.floor(y/10);i++;if(c&&x===0&&y===0){break}}
+ return out.join('。<br>')+'。<br>こたえは '+(a+b)+(kana?'だよ。':'。')}
+function xSubS(a,b,kana){var P=kana?['一のくらい','十のくらい','百のくらい']:['一の位','十の位','百の位'],out=[],br=0,i=0,x=a,y=b;
+ while(x>0||y>0){var da=x%10-br,db=y%10,line=P[i]+'：';if(br&&da<0){line+='0 からは かせないので、さらに 上の くらいから 10 かりて 10。そこから 1 かして 9。9 − '+db+' = '+(9-db);out.push(line);x=Math.floor(x/10);y=Math.floor(y/10);i++;continue}if(br)line+='1 かしたので '+(x%10)+' → '+da+'。';
+  if(da<db){line+=da+' から '+db+' は ひけないので、上の くらいから 10 かりて '+(da+10)+' − '+db+' = '+(da+10-db);br=1}else{line+=da+' − '+db+' = '+(da-db);br=0}
+  out.push(line);x=Math.floor(x/10);y=Math.floor(y/10);i++}
+ return out.join('。<br>')+'。<br>こたえは '+(a-b)+(kana?'だよ。':'。')}
 </script>
 <style>
 /* ===== ボーナスタイム（ごほうびミニゲーム） ===== */
